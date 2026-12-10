@@ -27,6 +27,7 @@ function makeDevice() {
     const ha = new MockHAConnection()
     const thinq = new MockThinq1Device(DEVICE_ID, META)
     const dev = new DUT(ha.asConnection(), thinq, META)
+    dev.start() // as the bridge does on every connect: status only flows once monitoring has started
     return { ha, thinq, dev }
 }
 
@@ -106,8 +107,11 @@ describe(MODEL_ID, () => {
     })
 
     test('start asks the washer for monitoring frames, on every connect', () => {
-        const { thinq, dev } = makeDevice()
-        dev.start()
-        assert.deepEqual(thinq.sent, [{ Cmd: 'Mon', CmdOpt: 'Start' }])
+        // the bridge builds a fresh handler per connection and starts it, as makeDevice() does
+        const { thinq } = makeDevice()
+        assert.equal(thinq.sent.length, 1)
+        const sent = thinq.sent[0] as { Cmd?: string; CmdOpt?: string }
+        assert.equal(sent.Cmd, 'Mon')
+        assert.equal(sent.CmdOpt, 'Start')
     })
 })

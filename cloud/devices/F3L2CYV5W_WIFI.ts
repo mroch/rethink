@@ -3,6 +3,7 @@ import { Device as Thinq1Device } from '../thinq1/device'
 import { type Connection } from '../homeassistant'
 import { type Metadata } from '../thinq'
 import { allowExtendedType } from '@/util/casting'
+import T1Device from './t1_device'
 import { COURSE, SOIL, SPIN, STATUS, TEMP } from './F3L7CYK5W_US_WIFI'
 
 // LG WM3700HVA front-load washer (ThinQ1, deviceType 201, QC_Modem_1.2.75 firmware). Its 24-byte status
@@ -29,13 +30,11 @@ const TCL_COUNT_OFFSET = 21
 const PHASE_OFF = 0x00
 const PHASE_COMPLETE = 0x3c
 
-export default class Device extends HADevice {
-    constructor(
-        HA: Connection,
-        readonly thinq: Thinq1Device,
-        meta: Metadata,
-    ) {
-        super(HA, thinq.id, meta.modelId)
+// The washer drops off the network after it powers down, and monitoring doesn't survive that. T1Device's
+// start() asks for monitoring on every connect, which covers it.
+export default class Device extends T1Device {
+    constructor(HA: Connection, thinq: Thinq1Device, meta: Metadata) {
+        super(HA, thinq, meta)
         this.setConfig(
             allowExtendedType({
                 ...HADevice.config(meta, { name: 'LG Washer' }),
@@ -130,34 +129,28 @@ export default class Device extends HADevice {
                 },
             }),
         )
-
-        thinq.on('data', (buf) => {
-            if (buf.length !== STATUS_LENGTH) return
-
-            const phase = buf[PHASE_OFFSET]
-            const isOff = phase === PHASE_OFF
-            // The raw time bytes park on a stale 1 minute at Off and at Complete.
-            const idle = isOff || phase === PHASE_COMPLETE
-
-            this.publishProperty('power', isOff ? 'OFF' : 'ON')
-            this.publishProperty('status', STATUS.map(phase))
-            this.publishProperty('course', COURSE.map(buf[COURSE_OFFSET]))
-            this.publishProperty('remaining_time', idle ? 0 : buf[TIME_HOUR_OFFSET] * 60 + buf[TIME_MIN_OFFSET])
-            this.publishProperty(
-                'initial_time',
-                idle ? 0 : buf[INITIAL_TIME_HOUR_OFFSET] * 60 + buf[INITIAL_TIME_MIN_OFFSET],
-            )
-            this.publishProperty('soil', SOIL.map(buf[SOIL_OFFSET]))
-            this.publishProperty('spin', SPIN.map(buf[SPIN_OFFSET]))
-            this.publishProperty('temp', TEMP.map(buf[TEMP_OFFSET]))
-            this.publishProperty('rinse_count', buf[RINSE_OFFSET] & 0x0f)
-            this.publishProperty('tub_clean_count', buf[TCL_COUNT_OFFSET])
-        })
     }
 
-    // The washer drops off the network after it powers down, and monitoring doesn't survive that, so
-    // this runs on every reconnect.
-    start() {
-        this.thinq.send({ Cmd: 'Mon', CmdOpt: 'Start' })
+    onStatus(buf: Buffer) {
+        if (buf.length !== STATUS_LENGTH) return
+
+        const phase = buf[PHASE_OFFSET]
+        const isOff = phase === PHASE_OFF
+        // The raw time bytes park on a stale 1 minute at Off and at Complete.
+        const idle = isOff || phase === PHASE_COMPLETE
+
+        this.publishProperty('power', isOff ? 'OFF' : 'ON')
+        this.publishProperty('status', STATUS.map(phase))
+        this.publishProperty('course', COURSE.map(buf[COURSE_OFFSET]))
+        this.publishProperty('remaining_time', idle ? 0 : buf[TIME_HOUR_OFFSET] * 60 + buf[TIME_MIN_OFFSET])
+        this.publishProperty(
+            'initial_time',
+            idle ? 0 : buf[INITIAL_TIME_HOUR_OFFSET] * 60 + buf[INITIAL_TIME_MIN_OFFSET],
+        )
+        this.publishProperty('soil', SOIL.map(buf[SOIL_OFFSET]))
+        this.publishProperty('spin', SPIN.map(buf[SPIN_OFFSET]))
+        this.publishProperty('temp', TEMP.map(buf[TEMP_OFFSET]))
+        this.publishProperty('rinse_count', buf[RINSE_OFFSET] & 0x0f)
+        this.publishProperty('tub_clean_count', buf[TCL_COUNT_OFFSET])
     }
 }
