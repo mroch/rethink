@@ -16,8 +16,9 @@ import { swing } from './features/swing'
 import { jet } from './features/jet'
 import { timers } from './features/timers'
 import { autodry } from './features/autodry'
-import { powerMeter } from './features/power_meter'
+import { energyMeter, powerMeter } from './features/power_meter'
 import { diagnostics } from './features/diagnostics'
+import { mFilter } from './features/filter_mfilter'
 import { airclean } from './features/airclean'
 import { energy } from './features/energy'
 import { humidity } from './features/humidity'
@@ -75,7 +76,9 @@ export const DEFAULT_FEATURES: ACFeature[] = [
     timers,
     autodry,
     powerMeter,
+    energyMeter,
     diagnostics,
+    mFilter,
     humidity,
     comfort,
     windowDetection,
@@ -158,7 +161,8 @@ export default class ACDevice extends TLVDevice {
     }
 
     isCapsResponse(tlvArray: TLV.TLV[]) {
-        return tlvArray.some(({ t }) => t === T.CAPS_EEPROM_CHECKSUM)
+        /* eeprom checksum, or firmware version: some units (S3NW18TZXBA) don't report the checksum */
+        return tlvArray.some(({ t }) => t === T.CAPS_EEPROM_CHECKSUM || t == T.CAPS_FIRMWARE_VERSION)
     }
 
     isValuesResponse(tlvArray: TLV.TLV[]) {

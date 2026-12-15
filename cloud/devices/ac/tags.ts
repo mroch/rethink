@@ -39,7 +39,12 @@ export const STOP_TIMER = 0x21b // minutes
 export const START_TIMER = 0x21c // minutes
 
 export const POWER_METER = 0x2b3 // W
+export const ENERGY_ACCUM = 0x232 // Wh
 export const ERROR_CODE = 0x221
+// The cloud reports 0x355 as filterMngStates.useTime, but the ThinQ app shows it as the remaining time
+// (and maxTime minus it as used), and it counts down on the units
+export const FILTER_REMAINING = 0x355 // h
+export const FILTER_LIFE = 0x356 // airState.filterMngStates.maxTime, h
 export const IDU_THERMO_ON = 0x189 // the indoor unit is actively cooling/heating
 export const IDU_RUNNING_ALT = 0x6c // as IDU_THERMO_ON, on units without it
 export const CAPACITY = 0x32e // kBTU/h
@@ -63,10 +68,11 @@ export const CAPS_RAC_SUBMODE = 0x2cd // support.racSubMode
 export const CAPS_RESERVE = 0x2d3 // support.reserve
 export const CAPS_ACCUM_MODE = 0x2d5 // support.accumMode
 export const CAPS_DISPLAY = 0x2d6
-export const CAPS_EEPROM_CHECKSUM = 0x2da // present in every caps reply seen so far
+export const CAPS_EEPROM_CHECKSUM = 0x2da // present most caps replies seen so far
+export const CAPS_FIRMWARE_VERSION = 0x2db // present most caps replies seen so far
 export const CAPS_AIR_POLUTION = 0x2dd // support.airPolution
 export const CAPS_COMMON_FUNC = 0x2f0 // commonFunc
-export const CAPS_MFILTER = 0x2f1
+export const CAPS_MFILTER = 0x2f1 // support.mFilter
 export const CAPS_RAC_MODE_EXT = 0x34f // racModeExt
 export const CAPS_RAC_MODE_EXT2 = 0x350
 export const CAPS_SAC_SUBMODE = 0x374 // sacSubMode
@@ -95,6 +101,8 @@ export const RAC_SUBMODE_STEP_H = 0x8
 // swing on/off only (SWING_UP_DOWN / SWING_LEFT_RIGHT), e.g. portable units
 export const RAC_SUBMODE_SWING_V = 0x10
 export const RAC_SUBMODE_SWING_H = 0x20
+// JET_INDI: wMode.jet HIMALAYAS_COOL (JET = 4), sold as "Viraat" in India
+export const RAC_SUBMODE_JET_INDI = 0x800000
 
 // CAPS_RESERVE bits
 export const RESERVE_SLEEP_TIMER = 0x1
@@ -105,6 +113,7 @@ export const RESERVE_TIMEBS_ONOFF = 0x10
 export const RESERVE_SLEEP_TIMER_12H = 0x4000
 
 // CAPS_ACCUM_MODE bits
+export const ACCUM_ACCUMULATE_INDOOR = 0x1
 export const ACCUM_MOMENTARY_INOUTDOOR = 0x2
 export const ACCUM_MOMENTARY_OUTDOOR = 0x4
 
@@ -112,12 +121,14 @@ export const ACCUM_MOMENTARY_OUTDOOR = 0x4
 export const DISPLAY_BRIGHTNESS_CONTROL = 0x2
 export const DISPLAY_RAC_88_CONTROL = 0x8000
 
-// CAPS_MFILTER bits: units with these manage the filter differently, see initProbeForFilter
+// CAPS_MFILTER bits: units with these report the filter as regular TLV values
 export const MFILTER_1 = 0x1
 export const MFILTER_200 = 0x200
 
 // other caps bits
 export const WMODE_AI_AIR = 0x30000 // cool | heat
+// AC_AI_PLUS_CONVERTIBLE: AI_AIR's tag, offered by the ThinQ app together with the energy limits
+export const WMODE_AI_PLUS_CONVERTIBLE = 0x4000
 export const AIR_POLUTION_SENSOR_HUMID = 0x20 // SENSOR_HUMID_SUPPORT
 export const COMMON_FUNC_GOODSLEEP = 0x8
 export const RAC_MODE_EXT_ACTIVE_ENERGY_CONTROL = 0x400

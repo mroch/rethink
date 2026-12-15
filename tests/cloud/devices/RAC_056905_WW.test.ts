@@ -235,6 +235,13 @@ describe(MODEL_ID, () => {
         thinq.emit('data', notify([0x1f9, 0]))
         assert.deepEqual(sentTLVs(), [[[0x20d, 1]]])
 
+        // off is not re-sent: the unit comes back with it off
+        ha.setProperty(DEVICE_ID, 'energysave', 'command', 'OFF')
+        thinq.resetRecorder()
+        thinq.emit('data', notify([0x1f9, 4]))
+        thinq.emit('data', notify([0x1f9, 0]))
+        assert.deepEqual(sentTLVs(), [])
+
         dev.drop()
     })
 
@@ -358,6 +365,17 @@ describe(MODEL_ID, () => {
         dev.drop()
     })
 
+    test('energy sensor with ACCUMULATE_INDOOR, no filter sensors without mFilter', (t) => {
+        const { ha, thinq, dev } = buildReadyDevice(t)
+        const components = ha.devices[DEVICE_ID]!.config!.components
+        assert.ok(components.energy_total)
+        assert.ok(!components.filterremaining)
+
+        thinq.emit('data', buf(QUERY_RESPONSE_HEX))
+        assert.equal(ha.getProperty(DEVICE_ID, 'energy_total', 'state'), 49338)
+        dev.drop()
+    })
+
     test('Jet follows the mode and is re-sent on entering a Jet mode', (t) => {
         // the captured caps advertise Jet in cool and heat; the unit is on, in heat
         const { ha, thinq, dev } = buildReadyDevice(t)
@@ -381,6 +399,15 @@ describe(MODEL_ID, () => {
         assert.equal(ha.getProperty(DEVICE_ID, 'jet', 'state'), 'ON')
         thinq.emit('data', notify([0x1f9, 2], [0x323, 0]))
         assert.equal(ha.getProperty(DEVICE_ID, 'jet', 'state'), 'ON')
+
+        // off is not re-sent: the unit comes back without Jet
+        thinq.emit('data', notify([0x1f9, 0]))
+        ha.setProperty(DEVICE_ID, 'jet', 'command', 'OFF')
+        thinq.resetRecorder()
+        thinq.emit('data', notify([0x1f9, 4]))
+        thinq.emit('data', notify([0x1f7, 0]))
+        thinq.emit('data', notify([0x1f7, 1], [0x1f9, 0]))
+        assert.deepEqual(tlvsSent(thinq), [])
 
         dev.drop()
     })
